@@ -4,6 +4,7 @@
   "description": "Status bar button that sends \"GIT PUSH TO MAIN\" to the active terminal.",
   "version": "0.0.1",
   "publisher": "local",
+  "icon": "images/logo.png",
   "license": "MIT",
   "repository": {
     "type": "git",

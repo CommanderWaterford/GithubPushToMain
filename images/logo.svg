@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+  <title>Push to Main</title>
+  <rect width="220" height="220" rx="48" fill="#d9480f"/>
+  <rect x="56" y="48" width="108" height="18" rx="3" fill="#1d1b17"/>
+  <path d="M110 80 L160 130 H127 V172 H93 V130 H60 Z" fill="#f6f3ec"/>
+</svg>
