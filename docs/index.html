@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Push to Main — VS Code extension</title>
+<meta name="description" content="A VS Code extension that adds a status-bar button. Click it and GIT PUSH TO MAIN is sent to the AI assistant in your terminal. That's all it does.">
+<meta property="og:title" content="Push to Main — VS Code extension">
+<meta property="og:description" content="A status-bar button that types one sentence for you: GIT PUSH TO MAIN.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f6f3ec">
+<meta name="color-scheme" content="only light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231d1b17'/%3E%3Cpath d='M8 3.5 12 8H9.5v4.5h-3V8H4z' fill='%23d9480f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f3ec;
+    --ink: #1d1b17;
+    --muted: #6b665c;
+    --faint: #b3ac9c;
+    --rule: #d8d2c4;
+    --bar: #efebe1;
+    --card: #fff;
+    --accent: #d9480f;
+    --accent-dark: #b93c0b;
+    --gutter: 64px;
+    --serif: 'Instrument Serif', Georgia, serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    color-scheme: only light;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent); color: #fff; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { opacity: .8; }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter); }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  /* Header */
+  .nav {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 28px; padding-bottom: 28px; font-size: 14px;
+  }
+  .brand { font-weight: 700; }
+  .nav-links { display: flex; gap: 28px; }
+
+  /* Hero */
+  .hero { padding-top: 96px; padding-bottom: 40px; }
+  .kicker {
+    margin: 0 0 24px;
+    font-family: var(--serif); font-style: italic; font-weight: 400;
+    font-size: clamp(22px, 3.2vw, 30px); line-height: 1.25; color: var(--muted);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--mono); font-weight: 800;
+    font-size: clamp(56px, 17vw, 104px); line-height: .95; letter-spacing: -.04em;
+  }
+  h1 .hot { color: var(--accent); }
+
+  .intro {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start;
+  }
+  .intro p { margin: 0; font-size: 19px; line-height: 1.55; text-wrap: pretty; }
+  .cta { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
+  .pill { padding: 16px 22px; border-radius: 999px; white-space: nowrap; }
+  .pill-solid { background: var(--ink); color: var(--paper); font-weight: 500; }
+  .pill-line { border: 1px solid var(--ink); }
+
+  /* Figure: the status line */
+  .figure { margin-top: 96px; }
+  .caption {
+    border-top: 1px solid var(--ink); padding-top: 20px;
+    display: flex; justify-content: space-between; gap: 16px;
+    font-size: 13px; color: var(--muted);
+  }
+  .demo {
+    margin-top: 20px; background: var(--card); border: 1px solid var(--rule); border-radius: 6px;
+    overflow: hidden; font-family: var(--mono);
+  }
+  .demo-input {
+    padding: 28px 24px; font-size: 14px; min-height: 84px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .demo-input .prompt { color: var(--faint); user-select: none; }
+  .caret {
+    width: 8px; height: 18px; background: var(--accent); flex: none;
+    animation: blink 1s steps(1) infinite;
+  }
+  .statusbar {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid var(--rule); background: var(--bar);
+    font-size: 12px; height: 32px; color: var(--muted);
+  }
+  .statusbar .group { display: flex; }
+  .statusbar .item { padding: 0 14px; white-space: nowrap; }
+  .push-btn {
+    all: unset; cursor: pointer; height: 32px; padding: 0 16px;
+    display: flex; align-items: center; white-space: nowrap;
+    background: var(--accent); color: #fff; font-weight: 700;
+    transition: background .12s;
+  }
+  .push-btn:hover { background: var(--accent-dark); }
+  .push-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+  /* Steps */
+  .steps {
+    margin-top: 96px; padding: 0; list-style: none;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px;
+    scroll-margin-top: 32px;
+  }
+  .steps .num { font-family: var(--serif); font-size: 44px; line-height: 1; }
+  .steps p { margin: 12px 0 0; font-size: 16px; line-height: 1.5; }
+  .steps code { font-family: var(--mono); font-size: .88em; }
+  .steps a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+  /* Footer */
+  .site-footer { margin-top: 120px; }
+  .site-footer .inner {
+    border-top: 1px solid var(--ink); padding: 28px 0 40px;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    font-size: 13px; color: var(--muted);
+  }
+  .site-footer .repo { font-family: var(--mono); overflow-wrap: anywhere; }
+
+  @keyframes blink { 50% { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .caret { animation: none; }
+  }
+
+  @media (max-width: 960px) {
+    :root { --gutter: 40px; }
+    .hero { padding-top: 72px; }
+    .intro { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .cta { justify-content: flex-start; }
+    .figure, .steps { margin-top: 72px; }
+    .site-footer { margin-top: 88px; }
+  }
+
+  @media (max-width: 640px) {
+    :root { --gutter: 20px; }
+    .nav { padding-top: 22px; padding-bottom: 22px; }
+    .hero { padding-top: 48px; padding-bottom: 32px; }
+    .intro p { font-size: 17px; }
+    .cta .pill { flex: 1; text-align: center; }
+    .figure, .steps { margin-top: 56px; }
+    .steps { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .demo-input { padding: 22px 16px; }
+    .statusbar .optional { display: none; }
+    .site-footer { margin-top: 72px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap nav">
+  <a class="brand" href="#top">Push to Main</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="#install">Install</a>
+    <a href="https://github.com/CommanderWaterford/GithubPushToMain">GitHub ↗</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="wrap hero">
+    <p class="kicker">A status-bar button that types one sentence for you:</p>
+    <h1>GIT<br>PUSH TO<br><span class="hot">MAIN</span></h1>
+  </section>
+
+  <section class="wrap intro">
+    <p>A VS Code extension. Click the button in the status line and the instruction is sent to the AI assistant in your terminal. That's all it does.</p>
+    <div class="cta">
+      <a class="pill pill-solid" href="https://github.com/CommanderWaterford/GithubPushToMain#install">Install for VS Code</a>
+      <a class="pill pill-line" href="https://github.com/CommanderWaterford/GithubPushToMain">Source ↗</a>
+    </div>
+  </section>
+
+  <section class="wrap figure" aria-label="Interactive demo">
+    <div class="caption"><span>Fig. 1 — the status line</span><span>click it</span></div>
+    <div class="demo">
+      <div class="demo-input">
+        <span class="prompt" aria-hidden="true">›</span><span id="typed"></span><span class="caret" aria-hidden="true"></span>
+      </div>
+      <div class="statusbar">
+        <div class="group">
+          <span class="item">⎇ main</span>
+          <span class="item optional">UTF-8</span>
+        </div>
+        <button class="push-btn" id="push-btn" type="button">↑ Push to main</button>
+      </div>
+    </div>
+    <div class="sr-only" aria-live="polite" id="announce"></div>
+  </section>
+
+  <section class="wrap" aria-labelledby="install-title">
+    <h2 id="install-title" class="sr-only">How to install</h2>
+    <ol class="steps" id="install">
+      <li><div class="num" aria-hidden="true">i.</div><p>Package it as a <code>.vsix</code> and <a href="https://github.com/CommanderWaterford/GithubPushToMain#install">install it</a> in VS Code.</p></li>
+      <li><div class="num" aria-hidden="true">ii.</div><p>A button appears in the status line.</p></li>
+      <li><div class="num" aria-hidden="true">iii.</div><p>Click it to send the prompt to the AI in your terminal.</p></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="wrap site-footer">
+  <div class="inner">
+    <a href="https://github.com/CommanderWaterford/GithubPushToMain/blob/main/LICENSE">MIT · Open source</a>
+    <a class="repo" href="https://github.com/CommanderWaterford/GithubPushToMain">github.com/CommanderWaterford/GithubPushToMain</a>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var FULL = 'GIT PUSH TO MAIN';
+    var btn = document.getElementById('push-btn');
+    var typed = document.getElementById('typed');
+    var announce = document.getElementById('announce');
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var timer = null;
+
+    btn.addEventListener('click', function () {
+      clearInterval(timer);
+      announce.textContent = '';
+      if (reduceMotion) {
+        typed.textContent = FULL;
+        announce.textContent = 'Inserted into chat: ' + FULL;
+        return;
+      }
+      var i = 0;
+      typed.textContent = '';
+      timer = setInterval(function () {
+        i++;
+        typed.textContent = FULL.slice(0, i);
+        if (i >= FULL.length) {
+          clearInterval(timer);
+          announce.textContent = 'Inserted into chat: ' + FULL;
+        }
+      }, 45);
+    });
+  })();
+</script>
+</body>
+</html>
