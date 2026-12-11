@@ -1,0 +1,42 @@
+{
+  "name": "push-to-main-button",
+  "displayName": "Push to Main Button",
+  "description": "Status bar button that sends \"GIT PUSH TO MAIN\" to the active terminal.",
+  "version": "0.0.1",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CommanderWaterford/GithubPushToMain.git"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "pushToMain.send",
+        "title": "Send GIT PUSH TO MAIN to terminal"
+      }
+    ],
+    "configuration": {
+      "title": "Push to Main Button",
+      "properties": {
+        "pushToMain.text": {
+          "type": "string",
+          "default": "GIT PUSH TO MAIN",
+          "description": "Text sent to the terminal."
+        },
+        "pushToMain.pressEnter": {
+          "type": "boolean",
+          "default": true,
+          "description": "Press Enter after the text."
+        }
+      }
+    }
+  }
+}
